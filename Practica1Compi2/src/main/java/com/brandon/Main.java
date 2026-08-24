@@ -11,7 +11,7 @@ import com.brandon.frontend.IdeVista;
  * @author brandon
  */
 public class Main {
-    public static void main(){
+    public static void main(String[] args){
         IdeVista vista = new IdeVista();
         vista.setLocationRelativeTo(null);
         vista.setVisible(true);
