@@ -13,28 +13,29 @@ import java.util.List;
  *
  * @author brandon
  */
-public class SimbolosVisitor extends CodexLatinusBaseVisitor<Void>{
+public class SimbolosVisitor extends CodexLatinusBaseVisitor<Void> {
+
     private final List<Simbolo> tablaSimbolos = new ArrayList<>();
     private String ambitoActual = "Global";
 
     public List<Simbolo> getTablaSimbolos() {
         return tablaSimbolos;
     }
-    
+
     @Override
-    public Void visitDeclaracionPrimitiva(CodexLatinusParser.DeclaracionPrimitivaContext ctx){
+    public Void visitDeclaracionPrimitiva(CodexLatinusParser.DeclaracionPrimitivaContext ctx) {
         CodexLatinusParser.DeclaracionDatoPrimitivoContext primitivo = ctx.declaracionDatoPrimitivo();
         String id = primitivo.ID().getText();
         String tipo = primitivo.tipoDato().getText();
         int linea = primitivo.getStart().getLine();
-        
+
         this.tablaSimbolos.add(new Simbolo(id, tipo, "Variable primitiva", ambitoActual, linea));
         return super.visitDeclaracionPrimitiva(ctx);
     }
-    
+
     @Override
     public Void visitDeclaracionParaArreglo(CodexLatinusParser.DeclaracionParaArregloContext ctx) {
-        
+
         CodexLatinusParser.DeclaracionArregloContext arreglo = ctx.declaracionArreglo();
         String id = arreglo.ID().getText();
         String tipo = arreglo.tipoArreglo().getText() + "[]";
@@ -46,9 +47,9 @@ public class SimbolosVisitor extends CodexLatinusBaseVisitor<Void>{
 
     @Override
     public Void visitDeclaracionEstructura(CodexLatinusParser.DeclaracionEstructuraContext ctx) {
-        
-        CodexLatinusParser.DeclaracionStructuraContext struct = ctx.declaracionStructura(); 
-        String nombreStruct = struct.ID().getText(); 
+
+        CodexLatinusParser.DeclaracionStructuraContext struct = ctx.declaracionStructura();
+        String nombreStruct = struct.ID().getText();
         int linea = struct.getStart().getLine();
 
         // 1. Registrar la estructura base en el ámbito actual
@@ -59,7 +60,7 @@ public class SimbolosVisitor extends CodexLatinusBaseVisitor<Void>{
         ambitoActual = "Estructura: " + nombreStruct;//Asignando nuevo ambito, que es el nombre de la estructura
 
         // 3. Recorrer la lista de variables internas osea los atributos
-        for (CodexLatinusParser.VariableContext varCtx : struct.variable()) { 
+        for (CodexLatinusParser.VariableContext varCtx : struct.variable()) {
             visitVariableAtributo(varCtx);//Funicon auxiliar que recorre las variabels que fueron definidas en la estructura
         }
 
@@ -69,33 +70,54 @@ public class SimbolosVisitor extends CodexLatinusBaseVisitor<Void>{
     }
 
     /**
-     * Metodo que se encarga de recorrer todas las variables definidas en algun tipo de dato que maneje variables dentro de este
-     * @param ctx 
+     * Metodo que se encarga de recorrer todas las variables definidas en algun
+     * tipo de dato que maneje variables dentro de este
+     *
+     * @param ctx
      */
     private void visitVariableAtributo(CodexLatinusParser.VariableContext ctx) {
-        String idAtributo = ctx.ID(0).getText(); //[cite: 2]
-        int linea = ctx.getStart().getLine();
-        String tipoAtributo;
 
-        if (ctx.tipoDato() != null) {
-            // Regla: ESTO ID ':' tipoDato
-            tipoAtributo = ctx.tipoDato().getText(); 
-            tablaSimbolos.add(new Simbolo(idAtributo, tipoAtributo, "Atributo", ambitoActual, linea));
-        } else {
-            // Regla: SERIES ID ':' ID
-            String tipoEstructuraRelacionada = ctx.ID(1).getText(); 
-            tipoAtributo = "series<" + tipoEstructuraRelacionada + ">";
-            tablaSimbolos.add(new Simbolo(idAtributo, tipoAtributo, "Atributo Arreglo", ambitoActual, linea));
+        if (ctx instanceof CodexLatinusParser.VariablePrimitivaContext primitiva) {
+
+            String id = primitiva.ID().getText();
+            String tipo = primitiva.tipoDato().getText();
+            int linea = primitiva.getStart().getLine();
+
+            tablaSimbolos.add(
+                    new Simbolo(
+                            id,
+                            tipo,
+                            "Atributo",
+                            ambitoActual,
+                            linea
+                    )
+            );
+
+        } else if (ctx instanceof CodexLatinusParser.VariablePersonalizadaContext personalizada) {
+
+            String id = personalizada.ID(0).getText();
+            String tipo = "series<" + personalizada.ID(1).getText() + ">";
+            int linea = personalizada.getStart().getLine();
+
+            tablaSimbolos.add(
+                    new Simbolo(
+                            id,
+                            tipo,
+                            "Atributo Arreglo",
+                            ambitoActual,
+                            linea
+                    )
+            );
         }
     }
 
     @Override
     public Void visitCreacionEstructura(CodexLatinusParser.CreacionEstructuraContext ctx) {
         // Regla: creacionStructura # creacionEstructura
-        CodexLatinusParser.CreacionStructuraContext struct = ctx.creacionStructura(); 
-        
+        CodexLatinusParser.CreacionStructuraContext struct = ctx.creacionStructura();
+
         // esto mi_personaje : Persona
-        String idObjeto = struct.ID(0).getText(); 
+        String idObjeto = struct.ID(0).getText();
         String tipoStruct = struct.ID(1).getText();
         int linea = struct.getStart().getLine();
 
@@ -105,10 +127,7 @@ public class SimbolosVisitor extends CodexLatinusBaseVisitor<Void>{
         return super.visitCreacionEstructura(ctx);
     }
 
-    // ==========================================================
     // FUNCIONES (ACTIO Y RATIO)
-    // ==========================================================
-
     @Override
     public Void visitFuncionActio(CodexLatinusParser.FuncionActioContext ctx) {
         // Regla: funcionSinRetorno # funcionActio
@@ -159,12 +178,36 @@ public class SimbolosVisitor extends CodexLatinusBaseVisitor<Void>{
 
     // Helper para procesar parámetros de funciones
     private void extraerParametros(CodexLatinusParser.ParametrosContext ctx) {
+
         for (CodexLatinusParser.VariableContext var : ctx.variable()) {
-            String id = var.ID(0).getText();
-            String tipo = var.tipoDato() != null ? var.tipoDato().getText() : var.ID(1).getText();
+
+            String id;
+            String tipo;
             int linea = var.getStart().getLine();
 
-            tablaSimbolos.add(new Simbolo(id, tipo, "Parámetro", ambitoActual, linea));
+            if (var instanceof CodexLatinusParser.VariablePrimitivaContext primitiva) {
+
+                id = primitiva.ID().getText();
+                tipo = primitiva.tipoDato().getText();
+
+            } else if (var instanceof CodexLatinusParser.VariablePersonalizadaContext personalizada) {
+
+                id = personalizada.ID(0).getText();
+                tipo = personalizada.ID(1).getText();
+
+            } else {
+                continue;
+            }
+
+            tablaSimbolos.add(
+                    new Simbolo(
+                            id,
+                            tipo,
+                            "Parámetro",
+                            ambitoActual,
+                            linea
+                    )
+            );
         }
     }
 }

@@ -436,7 +436,6 @@ public class IdeVista extends javax.swing.JFrame {
 
         // MANEJADORES DE ERRORES
         ManejadorErrores erroresLexicos = new ManejadorErrores("Lexico");
-
         ManejadorErrores erroresSintacticos = new ManejadorErrores("Sintactico");
 
         try {
@@ -462,8 +461,7 @@ public class IdeVista extends javax.swing.JFrame {
             parser.addErrorListener(erroresSintacticos);
 
             // EJECUTAR PARSER
-            CodexLatinusParser.ProgramaContext tree
-                    = parser.programa();
+            CodexLatinusParser.ProgramaContext tree = parser.programa();
 
             // RECOLECTAR TODOS LOS ERRORES
             List<ErrorSintactico> todosLosErrores = new ArrayList<>();

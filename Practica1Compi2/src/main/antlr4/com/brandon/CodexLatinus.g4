@@ -76,8 +76,8 @@ accesoArreglo:  ID '[' expresion ']';
 
 listaValores:   expresion (',' expresion)*;
 
-variable:      ESTO ID ':' tipoDato
-        |      SERIES ID ':' ID
+variable:      ESTO ID ':' tipoDato     # variablePrimitiva
+        |      SERIES ID ':' ID         # variablePersonalizada
         ;
 
 creacionStructura:      ESTO ID ':' ID '{' inicializacionStructura (',' inicializacionStructura)* '}' ;
