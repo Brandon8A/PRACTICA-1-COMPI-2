@@ -6,6 +6,9 @@ package com.brandon.frontend;
 
 import com.brandon.CodexLatinusLexer;
 import com.brandon.CodexLatinusParser;
+import com.brandon.backend.AST.ASTBuilder;
+import com.brandon.backend.AST.ASTGraphvizVisitor;
+import com.brandon.backend.AST.NodoAST;
 import com.brandon.backend.ast.ASTVisitor;
 import com.brandon.backend.ast.GraphvizService;
 import com.brandon.backend.configuracion.ColoreadorCodigo;
@@ -16,6 +19,7 @@ import com.brandon.backend.semantico.AnalisisSemantico;
 import com.brandon.backend.simulador.PanelSimulacionLR;
 import com.brandon.backend.tabla.Simbolo;
 import com.brandon.backend.tabla.SimbolosVisitor;
+import com.brandon.backend.traductor.PigLatinVisitor;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -71,6 +75,8 @@ public class IdeVista extends javax.swing.JFrame {
     private PanelSimulacionLR vistaSimulacion;
     private JLabel labelImagenAST;
     private JPanel panelAST;
+    private NodoAST astActual;
+    private javax.swing.JMenuItem traducirPigLatinItem;
 
     //Control de archivos
     private File archivoActual = null;
@@ -85,6 +91,8 @@ public class IdeVista extends javax.swing.JFrame {
 
         // Eventos del menu
         eventosMenu();
+
+        configurarTraductorPigLatin();
 
         // Crear editor de código con líneas
         JPanel panelEditor = crearEditor();
@@ -394,6 +402,7 @@ public class IdeVista extends javax.swing.JFrame {
         }
     }
 
+    /*
     private void graficarAST(CodexLatinusParser.ProgramaContext tree) {
         try {
             // 1. Generar la representación DOT mediante Visitor
@@ -414,6 +423,51 @@ public class IdeVista extends javax.swing.JFrame {
         } catch (Exception ex) {
             labelImagenAST.setIcon(null);
             labelImagenAST.setText("<html><body style='color:red;'>Error al generar AST:<br>" + ex.getMessage() + "<br>Asegúrate de tener Graphviz (dot) instalado en el sistema.</body></html>");
+        }
+    }
+     */
+    private void graficarAST(NodoAST ast) {
+
+        try {
+
+            if (ast == null) {
+                throw new IllegalStateException(
+                        "No existe un AST para visualizar."
+                );
+            }
+
+            // Generar DOT desde nuestro AST
+            ASTGraphvizVisitor graphviz = new ASTGraphvizVisitor();
+
+            String dotContent = graphviz.generar(ast);
+
+            // Generar PNG utilizando el servicio existente
+            File imagenPng = GraphvizService.generarImagenAST(
+                    dotContent
+            );
+
+            ImageIcon icon = new ImageIcon(
+                    imagenPng.getAbsolutePath()
+            );
+
+            labelImagenAST.setIcon(icon);
+            labelImagenAST.setText("");
+
+            panelAST.revalidate();
+            panelAST.repaint();
+
+        } catch (Exception ex) {
+
+            labelImagenAST.setIcon(null);
+
+            labelImagenAST.setText(
+                    "<html><body style='color:red;'>"
+                    + "Error al generar AST:<br>"
+                    + ex.getMessage()
+                    + "<br>Asegúrate de tener Graphviz "
+                    + "(dot) instalado en el sistema."
+                    + "</body></html>"
+            );
         }
     }
 
@@ -531,8 +585,19 @@ public class IdeVista extends javax.swing.JFrame {
                     consolaSalida.append("> Tabla de símbolos generada correctamente.\n");
 
                     // AST
-                    graficarAST(tree);
-                    consolaSalida.append("> AST generado correctamente.\n");
+                    // graficarAST(tree);
+                    //consolaSalida.append("> AST generado correctamente.\n");
+                    ASTBuilder astBuilder = new ASTBuilder();
+
+                    astActual = astBuilder.construir(tree);
+
+                    if (astActual == null) {
+                        consolaSalida.append("> No fue posible construir el AST.\n");
+
+                    } else {
+                        graficarAST(astActual);
+                        consolaSalida.append("> AST generado correctamente.\n");
+                    }
 
                     // Simulación LR
                     if (vistaSimulacion != null) {
@@ -547,50 +612,6 @@ public class IdeVista extends javax.swing.JFrame {
                 consolaSalida.append("> Se encontraron " + todosLosErrores.size() + " error(es) léxicos/sintácticos.\n");
                 consolaSalida.append("> Revisa la pestaña de Errores.\n");
             }
-
-            /*
-            // MOSTRAR RESULTADO EN CONSOLA
-            if (todosLosErrores.isEmpty()) {
-                consolaSalida.append("> Análisis finalizado sin errores léxicos ni sintácticos.\n");
-
-                // CONSTRUIR TABLA DE SÍMBOLOS
-                SimbolosVisitor visitor = new SimbolosVisitor();
-
-                visitor.visit(tree);
-
-                for (Simbolo sim : visitor.getTablaSimbolos()) {
-                    modeloTablaSimbolos.addRow(sim.Fila());
-                }
-
-                consolaSalida.append("> Tabla de símbolos generada correctamente.\n");
-
-                graficarAST(tree);
-                consolaSalida.append("> AST generado correctamente.\n");
-
-                //
-                if (vistaSimulacion != null) {
-                    vistaSimulacion.cargarSimulacion(codigo);
-                    consolaSalida.append("> Pila de procesos lista para ejecutarse.\n");
-                }
-                AnalisisSemantico semantico = new AnalisisSemantico();
-                semantico.visit(tree);
-                if (semantico.getErrores().isEmpty()) {
-                    consolaSalida.append("No hay errores semanticos");
-                } else {
-                    consolaSalida.append("Hay errores semanticos, cantidad: " + semantico.getErrores().size() + "\n");
-                    for (AnalisisSemantico.ErrorSemantico erroresSemantico : semantico.getErrores()) {
-                        consolaSalida.append("\n" + erroresSemantico.getMensaje());
-                    }
-
-                }
-
-            } else {
-
-                consolaSalida.append("> Se encontraron " + todosLosErrores.size() + " error(es).\n");
-
-                consolaSalida.append("> Revisa la pestaña de Errores.\n");
-            }
-             */
         } catch (Exception ex) {
 
             consolaSalida.append("> Error durante el análisis: " + ex.getMessage() + "\n");
@@ -598,7 +619,141 @@ public class IdeVista extends javax.swing.JFrame {
         }
     }
 
+    private void configurarTraductorPigLatin() {
 
+        traducirPigLatinItem
+                = new javax.swing.JMenuItem("Traducir a PigLatin");
+
+        traducirPigLatinItem.addActionListener(
+                e -> traducirAPigLatin()
+        );
+
+        menuAnalizar.addSeparator();
+        menuAnalizar.add(traducirPigLatinItem);
+    }
+
+    private void traducirAPigLatin() {
+
+        try {
+
+            if (astActual == null) {
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Primero debes compilar el programa "
+                        + "para generar el AST.",
+                        "AST no disponible",
+                        JOptionPane.WARNING_MESSAGE
+                );
+
+                return;
+            }
+
+            PigLatinVisitor traductor = new PigLatinVisitor();
+
+            String codigoPigLatin
+                    = traductor.traducir(astActual);
+
+            if (codigoPigLatin == null
+                    || codigoPigLatin.trim().isEmpty()) {
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "La traducción no produjo contenido.",
+                        "Traducción",
+                        JOptionPane.WARNING_MESSAGE
+                );
+
+                return;
+            }
+
+            // Mostrar resultado en el editor
+            editorCodigo.setText(codigoPigLatin);
+
+            consolaSalida.append(
+                    "> Traducción a PigLatin realizada correctamente.\n"
+            );
+
+            // Descargar directamente como .pig
+            descargarPigLatin(codigoPigLatin);
+
+        } catch (Exception ex) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Error durante la traducción:\n"
+                    + ex.getMessage(),
+                    "Error de traducción",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    private void descargarPigLatin(String codigoPigLatin) {
+
+        JFileChooser fileChooser
+                = new JFileChooser();
+
+        FileNameExtensionFilter filtro
+                = new FileNameExtensionFilter(
+                        "Código PigLatin (*.pig)",
+                        "pig"
+                );
+
+        fileChooser.setFileFilter(filtro);
+
+        int seleccion
+                = fileChooser.showSaveDialog(this);
+
+        if (seleccion != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File archivo
+                = fileChooser.getSelectedFile();
+
+        String nombre
+                = archivo.getName();
+
+        if (!nombre.toLowerCase().endsWith(".pig")) {
+
+            archivo = new File(
+                    archivo.getAbsolutePath() + ".pig"
+            );
+        }
+
+        try (
+                BufferedWriter writer
+                = new BufferedWriter(
+                        new FileWriter(archivo)
+                )) {
+
+            writer.write(codigoPigLatin);
+
+            consolaSalida.append(
+                    "> Archivo PigLatin guardado correctamente en: "
+                    + archivo.getAbsolutePath()
+                    + "\n"
+            );
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Archivo PigLatin generado correctamente.",
+                    "Traducción completada",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+
+        } catch (IOException ex) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Error al guardar el archivo PigLatin:\n"
+                    + ex.getMessage(),
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JMenuItem abrirArchivoItem;
     private javax.swing.JMenuItem btnCompilar;
