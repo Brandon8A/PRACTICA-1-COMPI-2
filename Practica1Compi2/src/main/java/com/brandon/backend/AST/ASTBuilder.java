@@ -46,13 +46,6 @@ public class ASTBuilder extends CodexLatinusBaseVisitor<NodoAST>{
         return nodo;
     }
 
-    /**
-     * Para el resto de reglas utilizamos una construcción uniforme.
-     *
-     * Cada regla importante recibe un TipoNodo semántico y sus terminales
-     * se conservan como nodos hoja.
-     */
-
     @Override
     protected NodoAST defaultResult() {
         return null;
@@ -330,16 +323,6 @@ public class ASTBuilder extends CodexLatinusBaseVisitor<NodoAST>{
                 + nombre.substring(1);
     }
 
-    /**
-     * Clasifica los terminales.
-     *
-     * Es importante distinguir:
-     *
-     * - identificadores
-     * - palabras reservadas
-     * - literales
-     * - símbolos
-     */
     private TipoNodo obtenerTipoTerminal(Token token) {
 
         String texto = token.getText();

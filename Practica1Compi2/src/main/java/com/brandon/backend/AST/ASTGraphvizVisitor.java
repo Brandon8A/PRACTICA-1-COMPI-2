@@ -126,13 +126,6 @@ public class ASTGraphvizVisitor {
         return resultado.toString();
     }
 
-    /**
-     * Escapa caracteres especiales para DOT.
-     *
-     * IMPORTANTE:
-     * No escapamos nuevamente la contradiagonal utilizada
-     * para los saltos de línea de Graphviz.
-     */
     private String escape(String texto) {
 
         if (texto == null) {

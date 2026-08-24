@@ -17,20 +17,10 @@ public class NodoAST {
     private final String nombre;
     private final String valor;
 
-    /**
-     * Texto original del nodo.
-     * Es especialmente importante para terminales y tokens.
-     */
     private final String textoOriginal;
 
-    /**
-     * Número de línea de origen.
-     */
     private final int linea;
 
-    /**
-     * Columna de origen.
-     */
     private final int columna;
 
     /**

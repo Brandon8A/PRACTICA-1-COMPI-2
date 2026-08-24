@@ -17,10 +17,6 @@ import java.util.Set;
 public class PigLatinVisitor {
     private final StringBuilder resultado;
 
-    /**
-     * Palabras reservadas que se traducen utilizando la misma
-     * regla PigLatin que los identificadores.
-     */
     private static final Set<String> PALABRAS_ESPECIALES = new HashSet<>(
             Arrays.asList(
                     "FINIS",
