@@ -11,6 +11,7 @@ import com.brandon.backend.ast.GraphvizService;
 import com.brandon.backend.configuracion.ColoreadorCodigo;
 import com.brandon.backend.errores.ErrorSintactico;
 import com.brandon.backend.errores.ManejadorErrores;
+import com.brandon.backend.semantico.AnalisisSemantico;
 import com.brandon.backend.simulador.PanelSimulacionLR;
 import com.brandon.backend.tabla.Simbolo;
 import com.brandon.backend.tabla.SimbolosVisitor;
@@ -446,7 +447,7 @@ public class IdeVista extends javax.swing.JFrame {
             // Quitar listener por defecto de ANTLR
             lexer.removeErrorListeners();
 
-            // Agregar propio manejador de errores léxicos
+            //Propio manejador de errores léxicos
             lexer.addErrorListener(erroresLexicos);
 
             // CONFIGURAR TOKEN STREAM
@@ -498,7 +499,17 @@ public class IdeVista extends javax.swing.JFrame {
                     vistaSimulacion.cargarSimulacion(codigo);
                     consolaSalida.append("> Pila de procesos lista para ejecutarse.\n");
                 }
-                
+                AnalisisSemantico semantico = new AnalisisSemantico();
+                semantico.visit(tree);
+                if (semantico.getErrores().isEmpty()) {
+                    consolaSalida.append("No hay errores semanticos");
+                } else {
+                    consolaSalida.append("Hay errores semanticos, cantidad: " + semantico.getErrores().size() + "\n");
+                    for (AnalisisSemantico.ErrorSemantico erroresSemantico : semantico.getErrores()) {
+                        consolaSalida.append("\n"+erroresSemantico.getMensaje());
+                    }
+                    
+                }
                 
             } else {
 
