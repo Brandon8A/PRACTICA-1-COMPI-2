@@ -10,6 +10,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -735,7 +736,6 @@ public class AnalisisSemantico extends CodexLatinusBaseVisitor<TipoDato> {
         abrirScope();
         //Parametros
         if (funcionCtx.parametros() != null) {
-
             registrarParametros(funcionCtx.parametros(), funcion);
         }
 
@@ -1128,8 +1128,7 @@ public class AnalisisSemantico extends CodexLatinusBaseVisitor<TipoDato> {
         String nombre;
         TipoDato tipoRetorno;
 
-        Map<String, TipoDato> parametros
-                = new HashMap<>();
+        Map<String, TipoDato> parametros = new LinkedHashMap<>();//LinkedHasMap para que los alamacene en orden en que se fueron ingresando
 
         Funcion(
                 String nombre,

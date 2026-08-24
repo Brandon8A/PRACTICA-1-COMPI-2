@@ -9,6 +9,7 @@ import com.brandon.CodexLatinusParser;
 import com.brandon.backend.ast.ASTVisitor;
 import com.brandon.backend.ast.GraphvizService;
 import com.brandon.backend.configuracion.ColoreadorCodigo;
+import com.brandon.backend.errores.ErrorAnalisis;
 import com.brandon.backend.errores.ErrorSintactico;
 import com.brandon.backend.errores.ManejadorErrores;
 import com.brandon.backend.semantico.AnalisisSemantico;
@@ -465,17 +466,89 @@ public class IdeVista extends javax.swing.JFrame {
             CodexLatinusParser.ProgramaContext tree = parser.programa();
 
             // RECOLECTAR TODOS LOS ERRORES
-            List<ErrorSintactico> todosLosErrores = new ArrayList<>();
+            List<ErrorAnalisis> todosLosErrores = new ArrayList<>();
 
-            todosLosErrores.addAll(erroresLexicos.getListaErrores());
+            for (ErrorSintactico err : erroresLexicos.getListaErrores()) {
 
-            todosLosErrores.addAll(erroresSintacticos.getListaErrores());
+                todosLosErrores.add(
+                        new ErrorAnalisis(
+                                err.getTipo(),
+                                err.getLinea(),
+                                err.getColumna(),
+                                err.getMotivo()
+                        )
+                );
+            }
 
-            // MOSTRAR ERRORES EN LA TABLA
-            for (ErrorSintactico err : todosLosErrores) {
+            for (ErrorSintactico err : erroresSintacticos.getListaErrores()) {
+
+                todosLosErrores.add(
+                        new ErrorAnalisis(
+                                err.getTipo(),
+                                err.getLinea(),
+                                err.getColumna(),
+                                err.getMotivo()
+                        )
+                );
+            }
+
+            // MOSTRAR ERRORES LÉXICOS Y SINTÁCTICOS
+            for (ErrorAnalisis err : todosLosErrores) {
                 modeloTablaErrores.addRow(err.Fila());
             }
 
+            if (todosLosErrores.isEmpty()) {
+
+                // Análisis semántico
+                AnalisisSemantico semantico = new AnalisisSemantico();
+                semantico.visit(tree);
+
+                // Agregar errores semánticos
+                for (AnalisisSemantico.ErrorSemantico err : semantico.getErrores()) {
+
+                    ErrorAnalisis error = new ErrorAnalisis(
+                            "Semántico",
+                            err.getLinea(),
+                            err.getColumna(),
+                            err.getMensaje()
+                    );
+                    todosLosErrores.add(error);
+                    modeloTablaErrores.addRow(error.Fila());
+                }
+
+                if (semantico.getErrores().isEmpty()) {
+                    consolaSalida.append("> Análisis semántico finalizado sin errores.\n");
+
+                    // Tabla de símbolos
+                    SimbolosVisitor visitor = new SimbolosVisitor();
+
+                    visitor.visit(tree);
+
+                    for (Simbolo sim : visitor.getTablaSimbolos()) {
+                        modeloTablaSimbolos.addRow(sim.Fila());
+                    }
+
+                    consolaSalida.append("> Tabla de símbolos generada correctamente.\n");
+
+                    // AST
+                    graficarAST(tree);
+                    consolaSalida.append("> AST generado correctamente.\n");
+
+                    // Simulación LR
+                    if (vistaSimulacion != null) {
+                        vistaSimulacion.cargarSimulacion(codigo);
+                        consolaSalida.append("> Pila de procesos lista para ejecutarse.\n");
+                    }
+                } else {
+                    consolaSalida.append("> Se encontraron " + semantico.getErrores().size() + " error(es) semántico(s).\n");
+                    consolaSalida.append("> Revisa la pestaña de Errores.\n");
+                }
+            } else {
+                consolaSalida.append("> Se encontraron " + todosLosErrores.size() + " error(es) léxicos/sintácticos.\n");
+                consolaSalida.append("> Revisa la pestaña de Errores.\n");
+            }
+
+            /*
             // MOSTRAR RESULTADO EN CONSOLA
             if (todosLosErrores.isEmpty()) {
                 consolaSalida.append("> Análisis finalizado sin errores léxicos ni sintácticos.\n");
@@ -493,7 +566,7 @@ public class IdeVista extends javax.swing.JFrame {
 
                 graficarAST(tree);
                 consolaSalida.append("> AST generado correctamente.\n");
-                
+
                 //
                 if (vistaSimulacion != null) {
                     vistaSimulacion.cargarSimulacion(codigo);
@@ -506,18 +579,18 @@ public class IdeVista extends javax.swing.JFrame {
                 } else {
                     consolaSalida.append("Hay errores semanticos, cantidad: " + semantico.getErrores().size() + "\n");
                     for (AnalisisSemantico.ErrorSemantico erroresSemantico : semantico.getErrores()) {
-                        consolaSalida.append("\n"+erroresSemantico.getMensaje());
+                        consolaSalida.append("\n" + erroresSemantico.getMensaje());
                     }
-                    
+
                 }
-                
+
             } else {
 
                 consolaSalida.append("> Se encontraron " + todosLosErrores.size() + " error(es).\n");
 
                 consolaSalida.append("> Revisa la pestaña de Errores.\n");
             }
-
+             */
         } catch (Exception ex) {
 
             consolaSalida.append("> Error durante el análisis: " + ex.getMessage() + "\n");
