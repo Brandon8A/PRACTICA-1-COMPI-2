@@ -51,6 +51,20 @@ actio atacarCerdos(esto fuerza : numerus, esto precision : decimalis)
     ]
     // Cuerpo de la función
     // ... lógica aquí
+    si(5 < 4){
+
+    }finis;
+
+    dum(5){
+    }finis;
+
+    facere{
+
+    }dum (x<10);
+
+    per(esto i : numerus 0; i < 10; i++){
+
+    }
 } finis;
 
 // Llamada a la función
