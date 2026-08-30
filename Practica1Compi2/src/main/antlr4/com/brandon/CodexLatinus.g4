@@ -78,6 +78,7 @@ listaValores:   expresion (',' expresion)*;
 
 variable:      ESTO ID ':' tipoDato     # variablePrimitiva
         |      SERIES ID ':' ID         # variablePersonalizada
+        |      ESTO ID ':' ID           # variableTipoObjeto
         ;
 
 creacionStructura:      ESTO ID ':' ID '{' inicializacionStructura (',' inicializacionStructura)* '}' ;
