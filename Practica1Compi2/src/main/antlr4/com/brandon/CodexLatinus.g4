@@ -30,7 +30,7 @@ asignacion:     ID ASIGNACION expresion ';'
           |     asignacionStructura
           ;
 
-declaracionStructura:   STRUCTURA ID '{' variable (',' variable)* '}' FINIS ';';
+declaracionStructura:   STRUCTURA ID '{' variable ';' (variable ';')* '}' FINIS ';';
 
 expresion:      exprLogica;
 
