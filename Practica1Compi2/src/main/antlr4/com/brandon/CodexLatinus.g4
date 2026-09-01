@@ -135,9 +135,22 @@ sentencia:      sentenciaSi         # sentenciaCondicional
          |      leerConsola         # sentenciaLeerConsola
          |      leerGuardar         # sentenciaLeerVariable
          |      imprimir            # sentenciaImprimir
+         |      sentenciaPerge      # sentenciaParaContinuar
+         |      sentenciaInterrumpe # sentenciaParaInterrumpir
          ;
 
-sentenciaSi:    SI '(' expresion ')' '{' instrucciones '}' (ALITER '(' expresion ')' '{' instrucciones '}')* (ALITER '{' instrucciones '}')? FINIS ';';
+instruccionesAliter:    sentencia
+                   |    sentenciaPerge
+                   |    sentenciaInterrumpe
+                   |    REDDERE retorno ';'
+                   ;
+
+sentenciaSi:    SI '(' expresion ')' '{' instrucciones '}' (ALITER '(' expresion ')' '{' instruccionesAliter* '}')* (ALITER '{' instruccionesAliter* '}')? FINIS ';'
+         /*
+         |      sentenciaPerge
+         |      sentenciaInterrumpe
+         */
+         ;
 
 ciclos:     cicloDum        # cicloMientras
       |     cicloFacereDum  # cicloHacerMientras
@@ -156,6 +169,8 @@ sentenciaCiclo:     sentenciaSi             # cicloSentenciaSi
               |     sentenciaInterrumpe     # instruccionRomper
               |     asignacion              # cicloAsignacion
               |     expresion';'            # cicloExpresion
+              |     REDDERE retorno ';'     # retornoEnCiclo
+              |     imprimir                # cicloImpresion
               ;
 
 cicloFacereDum:   FACERE '{' instruccionesCiclo '}' DUM '(' expresion ')' ';';
